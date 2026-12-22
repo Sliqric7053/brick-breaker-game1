@@ -12,6 +12,13 @@ export default class Ball {
   }
 
   draw(ctx) {
+    if (!this.image || !this.image.complete || !this.image.naturalWidth) {
+      ctx.fillStyle = "#ffca62";
+      ctx.beginPath();
+      ctx.arc(this.position.x + this.size / 2, this.position.y + this.size / 2, this.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
     ctx.drawImage(
       this.image,
       this.position.x,
