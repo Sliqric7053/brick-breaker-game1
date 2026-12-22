@@ -1,20 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-	<meta charset="UTF-8">
-	<title>Brick Game</title>
-	<link rel="stylesheet" href="./styles.css">
-</head>
-
-<body>
-	<img id="ball-img" src="./assets/images/luno-logo.png"></img>
-	<img id="bitcoin-brick" src="./assets/images/currencies-notes.jpg"></img>
-	<canvas id="gameScreen" width="800" height="600"></canvas>
-
-	<script type="module" src="./src/index.js">
-
-	</script>
-</body>
-
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Brick Breaker</title><link rel="stylesheet" href="suite.css"><link rel="stylesheet" href="lab.css"></head>
+<body class="suite arcade"><main class="suite-shell">
+<header class="suite-header"><span class="brand"><span class="brand-glyph" aria-hidden="true">03</span> <span>PLAYGROUND<span class="brand-slash"> / </span>ARCADE</span></span><span class="suite-chip">LOCAL FIRST</span></header>
+<section class="hero"><p class="eyebrow">ARCADE SYSTEM / 03</p><h1>Brick Breaker<span>.</span></h1><p>A three-level reflex game. Keep the ball alive, clear the wall.</p></section>
+<div class="workspace"><section class="suite-panel game-panel" aria-labelledby="game-title"><div class="panel-top"><div><p class="eyebrow">LEVEL <span id="level">01</span> / 03</p><h2 id="game-title">The playfield</h2></div><output id="lives" class="metric">3 lives</output></div><img id="ball-img" src="./assets/images/luno-logo.png" hidden alt=""><img id="bitcoin-brick" src="./assets/images/currencies-notes.jpg" hidden alt="">
+<div class="field-shell"><canvas id="gameScreen" width="800" height="600" tabindex="0" aria-label="Brick Breaker playfield" aria-describedby="game-help"></canvas></div>
+<div class="controls game-actions"><button type="button" class="suite-button suite-button--primary" id="start-game">Start game</button><button type="button" class="suite-button" id="pause-game" disabled>Pause</button></div>
+<div class="direction-pads"><button type="button" class="suite-button" id="left-pad" aria-label="Move paddle left">← Left</button><button type="button" class="suite-button" id="right-pad" aria-label="Move paddle right">Right →</button></div>
+<p class="suite-status hint" id="game-help">Drag on the board or hold Left/Right. Keyboard: ← →, Space to start, Escape to pause.</p><p id="game-status" class="suite-status" role="status">Ready to play.</p></section><aside><section class="suite-ai lab-ai" aria-labelledby="coach-title">
+<div class="eyebrow"><span class="signal" aria-hidden="true"></span> ON-DEVICE ASSIST</div>
+<h2 id="coach-title">Run coach</h2><p>After a run, get one practice drill based on your level, result and bricks left. It never controls the paddle.</p>
+<p id="ai-status" class="suite-status" role="status">Optional. Checking local AI may lead Chrome to prepare or download its model. The app works without it.</p>
+<div class="controls"><button type="button" class="suite-button suite-button--primary" id="ai-check" disabled>Check local AI</button><button type="button" class="suite-button suite-button--primary" id="ai-run" hidden disabled>Generate on device</button><button type="button" class="suite-button" id="ai-cancel" hidden>Cancel</button></div>
+<div class="ai-result" id="ai-output" aria-live="polite" hidden></div></section></aside></div>
+<footer>PLAYGROUND <span aria-hidden="true">·</span> ARCADE / 03</footer>
+</main><script src="local-ai.js" defer></script><script src="coach-ui.js" defer></script><script type="module" src="src/index.js"></script></body></html>

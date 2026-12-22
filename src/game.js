@@ -1,10 +1,9 @@
 import Ball from "./ball.js";
 import Paddle from "./paddle.js";
 import InputHandler from "./input.js";
-import Brick from "./brick.js";
 import { level1, level2, level3, buildLevel } from "./levels.js";
 
-const GAMESTATE = {
+export const GAMESTATE = {
   PAUSED: 0,
   RUNNING: 1,
   MENU: 2,
@@ -95,15 +94,15 @@ export default class Game {
     if (this.gamestate === GAMESTATE.MENU) {
       // draw background
       ctx.rect(0, 0, this.gameWidth, this.gameHeight);
-      ctx.fillStyle = "rgba(0, 0, 0, 1)";
+      ctx.fillStyle = "#101a2d";
       ctx.fill();
 
       // write text
-      ctx.font = "50px Helvetica Neue";
+      ctx.font = "600 48px system-ui";
       ctx.fillStyle = "white";
       ctx.textAlign = "center";
       ctx.fillText(
-        "Hit SPACEBAR to begin",
+        "Start a new run",
         this.gameWidth / 2,
         this.gameHeight / 2
       );
@@ -112,7 +111,7 @@ export default class Game {
     if (this.gamestate === GAMESTATE.PAUSED) {
       // draw background
       ctx.rect(0, 0, this.gameWidth, this.gameHeight);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      ctx.fillStyle = "rgba(10, 17, 29, .72)";
       ctx.fill();
 
       // write text
@@ -123,15 +122,15 @@ export default class Game {
     }
 
     if (this.gamestate === GAMESTATE.GAMEOVER || this.gamestate === GAMESTATE.WON) {
-      ctx.fillStyle = 'black';
+      ctx.fillStyle = '#101a2d';
       ctx.fillRect(0, 0, this.gameWidth, this.gameHeight);
       ctx.font = '50px Helvetica Neue';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'white';
       ctx.fillText(this.gamestate === GAMESTATE.WON ? 'You Win!' : 'Game Over',
         this.gameWidth / 2, this.gameHeight / 2);
-      ctx.font = '20px Helvetica Neue';
-      ctx.fillText('Hit SPACEBAR to play again', this.gameWidth / 2, this.gameHeight / 2 + 60);
+      ctx.font = '600 25px system-ui';
+      ctx.fillText('Start or press Space to replay', this.gameWidth / 2, this.gameHeight / 2 + 60);
     }
   }
 
