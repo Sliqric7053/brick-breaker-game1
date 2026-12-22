@@ -1,30 +1,48 @@
-/* Shared optional UI; the game always works without this browser capability. */
-window.bindCoach = function ({input, systemPrompt, idleLabel}) {
+/* Optional native AI. Do not query browser/model readiness until the person asks. */
+window.bindCoach = function ({input, systemPrompt}) {
+  const check = document.getElementById('ai-check');
   const button = document.getElementById('ai-run');
   const cancel = document.getElementById('ai-cancel');
   const status = document.getElementById('ai-status');
   const output = document.getElementById('ai-output');
-  let active, state = 'checking';
-  const unavailable = 'Local AI is not ready or supported here. The app still works normally.';
-  function showState(next) {
+  const model = window.LanguageModel;
+  let active, state = 'unchecked';
+  if (!window.LocalAI || typeof model?.availability !== 'function' || typeof model?.create !== 'function') {
+    status.textContent = 'Local AI is not supported here. The app still works normally.';
+    check.disabled = true;
+    return;
+  }
+  check.disabled = false;
+  check.addEventListener('click', async () => {
+    if (state === 'checking' || active) return;
+    state = 'checking';
+    check.disabled = true;
+    status.textContent = 'Checking local AI. Chrome may prepare or download its model during this check.';
+    const next = await LocalAI.availability({language:'en'});
     state = next;
-    button.disabled = state === 'unavailable' || state === 'checking';
-    if (state === 'unavailable') status.textContent = unavailable;
-    else if (['downloadable', 'downloading'].includes(state)) {
-      status.textContent = 'Your browser needs a one-time model download. It starts only if you choose Download & run.';
+    if (next === 'unavailable') {
+      status.textContent = 'Local AI is not ready or supported here. The app still works normally. You can retry the check.';
+      check.textContent = 'Retry local AI check';
+      check.disabled = false;
+      return;
+    }
+    const moveFocus = document.activeElement === check;
+    check.hidden = true;
+    button.hidden = false;
+    button.disabled = false;
+    if (['downloadable', 'downloading'].includes(next)) {
+      status.textContent = 'Chrome still needs to prepare its model. When you choose Download & run, it may download the model before generating on this device.';
       button.textContent = 'Download & run';
     } else {
-      status.textContent = 'Ready. This request runs on your device, not on our servers.';
-      button.textContent = idleLabel;
+      status.textContent = 'Ready. If you choose Generate, your request runs on this device.';
+      button.textContent = 'Generate on device';
     }
-  }
-  button.disabled = true;
-  if (!window.LocalAI) { showState('unavailable'); return; }
-  LocalAI.availability({language:'en'}).then(showState);
+    if (moveFocus) button.focus({preventScroll:true});
+  });
   cancel.addEventListener('click', () => active?.abort());
   window.addEventListener('pagehide', () => active?.abort());
   button.addEventListener('click', async () => {
-    if (active || state === 'unavailable') return;
+    if (active || !['available','downloadable','downloading'].includes(state)) return;
     let context;
     try { context = input(); } catch (error) {status.textContent = error.message;return;}
     const controller = new AbortController();
@@ -42,9 +60,10 @@ window.bindCoach = function ({input, systemPrompt, idleLabel}) {
       output.textContent = result;
       output.hidden = false;
       status.textContent = 'Generated on this device. Suggestions can be wrong.';
-      if (state !== 'available') { state = 'available';button.textContent = idleLabel; }
+      state = 'available';
+      button.textContent = 'Generate on device';
     } catch (error) {
-      status.textContent = controller.signal.aborted || error.name === 'AbortError' ? 'Cancelled.' : 'The local model did not respond. Check browser support and try again.';
+      status.textContent = controller.signal.aborted || error.name === 'AbortError' ? 'Suggestion cancelled. Chrome may continue a model download in the background.' : 'The local model did not respond. Check browser support and try again.';
     } finally { active = null;button.disabled = false;cancel.hidden = true; }
   });
 };

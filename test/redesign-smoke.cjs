@@ -30,22 +30,26 @@ const bytes={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      return r.fulfill({path:source,contentType:type});
    });
    await page.addInitScript(testModel=>{
-     window.aiCalls=[];
+     window.aiCalls=[];window.aiAvailabilityCalls=0;window.aiCreateCalls=0;
      Object.defineProperty(globalThis,'LanguageModel',{configurable:true,value:testModel?{
-       availability:async()=> 'available',
+       availability:async()=>{
+         window.aiAvailabilityCalls++;
+         if(window.aiAvailabilityCalls===1) return new Promise(()=>{});
+         return 'downloadable';
+       },
        async create(){
-         window.aiCalls.push('create');
-         return {prompt:async input=>{window.aiCalls.push(input);return '<b>Practice one small step.</b>';},destroy(){}};
+         window.aiCalls.push('create');window.aiCreateCalls++;
+         return {prompt:async input=>{window.aiCalls.push(input);if(window.aiCreateCalls===1)return new Promise(()=>{});return '<b>Practice one small step.</b>';},destroy(){}};
        }
      }:undefined});
    },width===1280);
    if(n==='FunClock')await page.clock.install({time:new Date('2026-03-20T11:59:59Z')});
    await page.goto(site);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   assert.ok(await page.locator('#ai-run').evaluate(e=>e.getBoundingClientRect().height>=44));
-   await page.waitForFunction(()=>!document.getElementById('ai-status').textContent.includes('Checking browser'));
-   assert.equal(await page.evaluate(()=>aiCalls.length),0);
-   if(width===375)assert.equal(await page.locator('#ai-run').isDisabled(),true);
+   assert.ok(await page.locator('#ai-check').evaluate(e=>e.getBoundingClientRect().height>=44));
+   assert.deepEqual(await page.evaluate(()=>[aiAvailabilityCalls,aiCreateCalls]),[0,0]);
+   assert.equal(await page.locator('#ai-run').isHidden(),true);
+   if(width===375)assert.equal(await page.locator('#ai-check').isDisabled(),true);
    if(n==='rbgGame'){
      assert.equal(await page.locator('#score-display').innerText(),'Score: 0');
      const options=page.locator('#options-container button');assert.equal(await options.count(),3);
@@ -98,16 +102,31 @@ const bytes={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
        await page.waitForFunction(()=>document.getElementById('game-status').textContent.includes('Game over'));
      }else await page.screenshot({path:path.join(process.env.ARTIFACT_DIR,n+'-'+width+'.png'),fullPage:true});
    }
+   assert.deepEqual(await page.evaluate(()=>[aiAvailabilityCalls,aiCreateCalls]),[0,0]);
    if(width===1280){
-     await page.locator('#ai-run').click();
+     await page.getByRole('button',{name:'Check local AI',exact:true}).click();
+     if(n==='FunClock') await page.clock.fastForward(6100);
+     await page.getByRole('button',{name:'Retry local AI check',exact:true}).waitFor();
+     assert.deepEqual(await page.evaluate(()=>[aiAvailabilityCalls,aiCreateCalls]),[1,0]);
+     assert.equal(await page.locator('#ai-run').isHidden(),true);
+     await page.getByRole('button',{name:'Retry local AI check',exact:true}).click();
+     await page.getByRole('button',{name:'Download & run',exact:true}).waitFor();
+     assert.deepEqual(await page.evaluate(()=>[aiAvailabilityCalls,aiCreateCalls]),[2,0]);
+     await page.getByRole('button',{name:'Download & run',exact:true}).click();
+     await page.waitForFunction(()=>aiCreateCalls===1 && aiCalls.length===2);
+     await page.getByRole('button',{name:'Cancel',exact:true}).click();
+     await page.getByText('Suggestion cancelled. Chrome may continue a model download in the background.',{exact:true}).waitFor();
+     assert.equal(await page.locator('#ai-output').isHidden(),true);
+     await page.getByRole('button',{name:'Download & run',exact:true}).click();
      await page.locator('#ai-output:not([hidden])').waitFor();
      assert.equal(await page.locator('#ai-output').innerText(),'<b>Practice one small step.</b>');
      assert.equal(await page.locator('#ai-output b').count(),0);
      const calls=await page.evaluate(()=>aiCalls);
-     assert.equal(calls.length,2);
-     if(n==='rbgGame')assert.ok(calls[1].includes('Completed rounds: 3'));
-     if(n==='FunClock')assert.ok(calls[1].includes('Review the outline'));
-     if(n==='brick-breaker-game1')assert.ok(calls[1].includes('"result":"loss"'));
+     assert.equal(calls.length,4);
+     assert.deepEqual(await page.evaluate(()=>[aiAvailabilityCalls,aiCreateCalls]),[2,2]);
+     if(n==='rbgGame')assert.ok(calls[3].includes('Completed rounds: 3'));
+     if(n==='FunClock')assert.ok(calls[3].includes('Review the outline'));
+     if(n==='brick-breaker-game1')assert.ok(calls[3].includes('"result":"loss"'));
    }
    if(n==='brick-breaker-game1'){
      await page.getByRole('button',{name:'Play again'}).click();
