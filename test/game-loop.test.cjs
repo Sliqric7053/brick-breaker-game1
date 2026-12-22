@@ -6,15 +6,17 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 test('browser entry reaches the final win and restarts after win and loss', async () => {
-  const handlers = {}, frames = [], labels = [];
+  const handlers = {}, frames = [], labels = [], fills = [];
+  const sprite = { complete: true, naturalWidth: 0 };
   const ctx = {
-    clearRect() {}, rect() {}, fill() {}, drawImage() {}, fillRect() {},
+    clearRect() {}, rect() {}, fill() {}, beginPath() {}, arc() { fills.push('ball'); },
+    drawImage() { fills.push('sprite'); }, fillRect() { if (this.fillStyle === '#3e9681') fills.push('brick'); },
     fillText(label) { labels.push(label); }
   };
   const requestAnimationFrame = fn => frames.push(fn);
   const context = vm.createContext({
     document: {
-      getElementById(id) { return id === 'gameScreen' ? { getContext: () => ctx } : {}; },
+      getElementById(id) { return id === 'gameScreen' ? { getContext: () => ctx } : sprite; },
       addEventListener(type, fn) { handlers[type] = fn; }
     },
     requestAnimationFrame,
@@ -41,6 +43,13 @@ test('browser entry reaches the final win and restarts after win and loss', asyn
   assert.ok(labels.includes('Hit SPACEBAR to begin'));
   press(32);
   assert.ok(game.bricks.length);
+  step();
+  assert.ok(fills.includes('ball'));
+  assert.ok(fills.includes('brick'));
+  assert.ok(!fills.includes('sprite'));
+  sprite.naturalWidth = 100;
+  step();
+  assert.ok(fills.includes('sprite'));
   for (let level = 0; level < 3; level++) {
     assert.equal(game.currentLevel, level);
     game.bricks.forEach(brick => { brick.markedForDeletions = true; });
