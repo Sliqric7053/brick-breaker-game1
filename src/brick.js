@@ -1,4 +1,4 @@
-import { detectCollision } from "./collisionDetection";
+import { detectCollision } from "./collisionDetection.js";
 
 export default class Brick {
   constructor(game, position) {
@@ -22,6 +22,11 @@ export default class Brick {
   }
 
   draw(ctx) {
+    if (!this.image || !this.image.complete || !this.image.naturalWidth) {
+      ctx.fillStyle = "#3e9681";
+      ctx.fillRect(this.position.x + 1, this.position.y + 1, this.width - 2, this.height - 2);
+      return;
+    }
     ctx.drawImage(
       this.image,
       this.position.x,
