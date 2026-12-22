@@ -76,6 +76,15 @@ const bytes={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png
      }
      await page.keyboard.press('Escape');await page.waitForFunction(()=>document.getElementById('game-status').textContent==='Paused.');
      await page.getByRole('button',{name:'Resume'}).click();
+     await page.waitForFunction(()=>document.getElementById('game-status').textContent==='Run in progress.');
+     assert.equal(await page.evaluate(()=>document.activeElement?.id),'gameScreen');
+     const resumePosition=await paddle();
+     await page.keyboard.down('ArrowLeft');
+     await page.waitForFunction(x=>__candidateGame.paddle.position.x<x,resumePosition);
+     await page.keyboard.up('ArrowLeft');
+     await page.keyboard.press('Escape');
+     await page.waitForFunction(()=>document.getElementById('game-status').textContent==='Paused.');
+     await page.getByRole('button',{name:'Resume'}).click();
      // Controlled test fixture: select an end-state to exercise replay and the coach.
      await page.evaluate(()=>{__candidateGame.lives=0});
      await page.waitForFunction(()=>document.getElementById('game-status').textContent.includes('Game over'));

@@ -42,7 +42,11 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 start.addEventListener('click', () => { game.start(); canvas.focus({preventScroll:true}); });
-pause.addEventListener('click', () => game.togglePause());
+pause.addEventListener('click', () => {
+  const resuming = game.gamestate === GAMESTATE.PAUSED;
+  game.togglePause();
+  if (resuming && game.gamestate === GAMESTATE.RUNNING) canvas.focus({preventScroll:true});
+});
 window.addEventListener('blur', () => game.paddle.stop());
 
 let pointer;
