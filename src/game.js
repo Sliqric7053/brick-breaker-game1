@@ -1,14 +1,15 @@
-import Ball from "./ball";
-import Paddle from "./paddle";
-import InputHandler from "./input";
-import Brick from "./brick";
-import { level1, level2, level3, buildLevel } from "./levels";
+import Ball from "./ball.js";
+import Paddle from "./paddle.js";
+import InputHandler from "./input.js";
+import Brick from "./brick.js";
+import { level1, level2, level3, buildLevel } from "./levels.js";
 
 const GAMESTATE = {
   PAUSED: 0,
   RUNNING: 1,
   MENU: 2,
   GAMEOVER: 3,
+  WON: 5,
   NEWLEVEL: 4
 };
 
@@ -29,6 +30,13 @@ export default class Game {
   }
 
   start() {
+    if (this.gamestate === GAMESTATE.GAMEOVER || this.gamestate === GAMESTATE.WON) {
+      this.currentLevel = 0;
+      this.lives = 3;
+      this.paddle.stop();
+      this.paddle.position.x = (this.gameWidth - this.paddle.width) / 2;
+      this.gamestate = GAMESTATE.MENU;
+    }
     // Only start game from MENU and NEWLEVEL
     if (this.gamestate !== GAMESTATE.MENU && this.gamestate !== GAMESTATE.NEWLEVEL) return;
 
@@ -41,13 +49,17 @@ export default class Game {
   }
 
   update(deltaTime) {
-    if (this.lives === 0) this.gamestate = GAMESTATE.GAMEOVER;
+    if (this.lives <= 0) {
+      this.gamestate = GAMESTATE.GAMEOVER;
+      return;
+    }
 
     // Tell the game to Pause
     if (
       this.gamestate === GAMESTATE.PAUSED ||
       this.gamestate === GAMESTATE.MENU ||
-      this.gamestate === GAMESTATE.GAMEOVER
+      this.gamestate === GAMESTATE.GAMEOVER ||
+      this.gamestate === GAMESTATE.WON
     )
       return;
 
@@ -60,7 +72,14 @@ export default class Game {
     });
 
     if (this.bricks.length === 0) {
-      if (this.levels.length < 1) return;
+      if (this.lives <= 0) {
+        this.gamestate = GAMESTATE.GAMEOVER;
+        return;
+      }
+      if (this.currentLevel + 1 >= this.levels.length) {
+        this.gamestate = GAMESTATE.WON;
+        return;
+      }
 
       this.currentLevel++;
       this.gamestate = GAMESTATE.NEWLEVEL;
@@ -103,17 +122,16 @@ export default class Game {
       ctx.fillText("Game Paused", this.gameWidth / 2, this.gameHeight / 2);
     }
 
-    if (this.gamestate === GAMESTATE.GAMEOVER) {
-      // draw background
-      ctx.rect(0, 0, this.gameWidth, this.gameHeight);
-      ctx.fillStyle = "rgba(0, 0, 0, 1)";
-      ctx.fill();
-
-      // write text
-      ctx.font = "50px Helvetica Neue";
-      ctx.fillStyle = "white";
-      ctx.textAlign = "center";
-      ctx.fillText("Game Over", this.gameWidth / 2, this.gameHeight / 2);
+    if (this.gamestate === GAMESTATE.GAMEOVER || this.gamestate === GAMESTATE.WON) {
+      ctx.fillStyle = 'black';
+      ctx.fillRect(0, 0, this.gameWidth, this.gameHeight);
+      ctx.font = '50px Helvetica Neue';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'white';
+      ctx.fillText(this.gamestate === GAMESTATE.WON ? 'You Win!' : 'Game Over',
+        this.gameWidth / 2, this.gameHeight / 2);
+      ctx.font = '20px Helvetica Neue';
+      ctx.fillText('Hit SPACEBAR to play again', this.gameWidth / 2, this.gameHeight / 2 + 60);
     }
   }
 
@@ -121,7 +139,7 @@ export default class Game {
     if (this.gamestate === GAMESTATE.PAUSED) {
       // if Paused, then unPause the game
       this.gamestate = GAMESTATE.RUNNING;
-    } else {
+    } else if (this.gamestate === GAMESTATE.RUNNING) {
       // otherwise, Pause the game
       this.gamestate = GAMESTATE.PAUSED;
     }

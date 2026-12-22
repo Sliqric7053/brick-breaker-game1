@@ -1,4 +1,4 @@
-import Brick from "./brick";
+import Brick from "./brick.js";
 
 export const level1 = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
