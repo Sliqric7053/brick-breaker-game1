@@ -1,6 +1,10 @@
 export default class InputHanlder {
   constructor(paddle, game) {
     document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey ||
+          event.target?.closest?.('button, input, textarea, select, summary, [contenteditable=true]')) return;
+      if ([37, 39, 27, 32].includes(event.keyCode)) event.preventDefault?.();
+      if (event.repeat && [27, 32].includes(event.keyCode)) return;
       switch (event.keyCode) {
         case 37:
           paddle.moveLeft();
